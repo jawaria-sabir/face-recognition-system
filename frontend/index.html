@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>NeuralFace — Deep Learning Face Recognition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="neural-canvas"></canvas>
+
+<!-- Splash -->
+<div id="splash">
+  <div class="splash-core">
+    <div class="hex-ring">
+      <div class="hex h1"></div><div class="hex h2"></div><div class="hex h3"></div>
+      <div class="hex h4"></div><div class="hex h5"></div><div class="hex h6"></div>
+    </div>
+    <div class="splash-center">
+      <div class="brain-icon">🧠</div>
+      <div class="splash-title">NEURAL<span>FACE</span></div>
+      <div class="splash-subtitle">DEEP LEARNING FACE RECOGNITION</div>
+    </div>
+    <div class="loading-seq">
+      <div class="ls-line" style="--d:0s">◈ INITIALISING NEURAL NETWORK</div>
+      <div class="ls-line" style="--d:.4s">◈ LOADING FACE CASCADES</div>
+      <div class="ls-line" style="--d:.8s">◈ COMPILING FEATURE EXTRACTORS</div>
+      <div class="ls-line" style="--d:1.2s">◈ SYSTEM READY</div>
+    </div>
+  </div>
+</div>
+
+<!-- Login -->
+<div id="modal-login" class="modal hidden">
+  <div class="modal-card">
+    <div class="mc-scan"></div>
+    <div class="mc-corner tl"></div><div class="mc-corner tr"></div>
+    <div class="mc-corner bl"></div><div class="mc-corner br"></div>
+    <div class="mc-head">
+      <span class="mc-icon">🔒</span>
+      <h2>SYSTEM ACCESS</h2>
+      <p>Enter credentials to authenticate</p>
+    </div>
+    <div class="mc-fields">
+      <div class="mf"><label>OPERATOR ID</label><input id="li-u" type="text" placeholder="admin" autocomplete="off"></div>
+      <div class="mf"><label>ACCESS CODE</label><input id="li-p" type="password" placeholder="••••••••"></div>
+    </div>
+    <button class="mc-btn" id="li-btn">AUTHENTICATE  →</button>
+    <p class="mc-hint">Default: admin / admin123</p>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app" class="hidden">
+
+  <!-- Top bar -->
+  <header id="topbar">
+    <div class="tb-brand">
+      <span class="tb-logo">◈</span>
+      <span class="tb-name">NEURAL<em>FACE</em></span>
+      <span class="tb-ver">v3.0 · DEEP LEARNING</span>
+    </div>
+    <nav id="tb-nav">
+      <button class="tnav active" data-view="recognize">◉ LIVE SCAN</button>
+      <button class="tnav" data-view="register">◎ REGISTER</button>
+      <button class="tnav" data-view="verify">⇌ VERIFY</button>
+      <button class="tnav" data-view="gallery">▦ IDENTITIES</button>
+      <button class="tnav" data-view="sessions">▤ SESSIONS</button>
+      <button class="tnav" data-view="analytics">◆ ANALYTICS</button>
+    </nav>
+    <div class="tb-right">
+      <div class="tb-status">
+        <span class="ts-dot" id="model-dot"></span>
+        <span id="model-status">LOADING</span>
+      </div>
+      <button class="tb-logout" id="logout-btn">⏻</button>
+    </div>
+  </header>
+
+  <!-- Main content -->
+  <main id="main">
+
+    <!-- ── LIVE RECOGNITION ──────────────────────────────── -->
+    <section id="view-recognize" class="view active">
+      <div class="view-title">
+        <h2>LIVE FACE RECOGNITION</h2>
+        <div class="vt-actions">
+          <select id="rec-session" class="cyber-sel">
+            <option value="">— No session —</option>
+          </select>
+          <button class="cyber-btn" id="rec-cam-btn">▶ START SCAN</button>
+        </div>
+      </div>
+
+      <div class="rec-layout">
+        <div class="cam-zone">
+          <div class="cam-frame" id="cam-frame">
+            <video id="rec-video" autoplay muted playsinline></video>
+            <canvas id="rec-raw" style="display:none"></canvas>
+            <img id="rec-out" alt="">
+            <div class="cam-hud" id="cam-hud">
+              <div class="hud-reticle">
+                <svg viewBox="0 0 200 200" class="reticle-svg">
+                  <circle cx="100" cy="100" r="70" fill="none" stroke="var(--cyan)" stroke-width="0.5" stroke-dasharray="4 8" class="r-spin"/>
+                  <circle cx="100" cy="100" r="50" fill="none" stroke="var(--cyan)" stroke-width="1" opacity=".4"/>
+                  <line x1="100" y1="20" x2="100" y2="40" stroke="var(--cyan)" stroke-width="1.5"/>
+                  <line x1="100" y1="160" x2="100" y2="180" stroke="var(--cyan)" stroke-width="1.5"/>
+                  <line x1="20" y1="100" x2="40" y2="100" stroke="var(--cyan)" stroke-width="1.5"/>
+                  <line x1="160" y1="100" x2="180" y2="100" stroke="var(--cyan)" stroke-width="1.5"/>
+                  <circle cx="100" cy="100" r="4" fill="var(--cyan)" opacity=".6" class="r-pulse"/>
+                </svg>
+              </div>
+              <p class="hud-msg">AWAITING CAMERA</p>
+            </div>
+          </div>
+          <div class="cam-meta">
+            <span id="cm-fps">FPS: —</span>
+            <span id="cm-faces">FACES: 0</span>
+            <span id="cm-model">MODEL: —</span>
+            <span id="cm-session">SESSION: OFF</span>
+          </div>
+        </div>
+
+        <div class="rec-sidebar">
+          <!-- Live detections -->
+          <div class="panel">
+            <div class="panel-head">LIVE DETECTIONS</div>
+            <div id="live-detections" class="detections-feed"></div>
+          </div>
+          <!-- Recognition stream -->
+          <div class="panel mt10">
+            <div class="panel-head">
+              RECOGNITION STREAM
+              <button class="ph-btn" onclick="clearStream()">CLR</button>
+            </div>
+            <div id="rec-stream" class="rec-stream"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── REGISTER ──────────────────────────────────────── -->
+    <section id="view-register" class="view">
+      <div class="view-title"><h2>REGISTER NEW IDENTITY</h2></div>
+      <div class="reg-layout">
+
+        <div class="panel reg-form-panel">
+          <div class="panel-head">IDENTITY PROFILE</div>
+          <div class="form-body">
+            <div class="ff"><label>FULL NAME *</label><input id="rn-name" class="cinput" type="text" placeholder="e.g. John Doe"></div>
+            <div class="ff-row">
+              <div class="ff"><label>ID / LABEL</label><input id="rn-label" class="cinput" type="text" placeholder="ID number"></div>
+              <div class="ff"><label>DEPARTMENT</label><input id="rn-dept" class="cinput" type="text" placeholder="Department"></div>
+            </div>
+          </div>
+
+          <div class="panel-head mt16">FACE CAPTURE</div>
+          <div class="cam-frame reg-cam" id="reg-cam-frame">
+            <video id="reg-video" autoplay muted playsinline></video>
+            <img id="reg-out-img" alt="" style="display:none">
+            <div class="cam-hud" id="reg-hud">
+              <div class="hud-reticle small">
+                <svg viewBox="0 0 200 200" class="reticle-svg">
+                  <circle cx="100" cy="100" r="65" fill="none" stroke="var(--cyan)" stroke-width="0.5" stroke-dasharray="3 6"/>
+                  <line x1="100" y1="25" x2="100" y2="42" stroke="var(--cyan)" stroke-width="1.5"/>
+                  <line x1="100" y1="158" x2="100" y2="175" stroke="var(--cyan)" stroke-width="1.5"/>
+                  <line x1="25" y1="100" x2="42" y2="100" stroke="var(--cyan)" stroke-width="1.5"/>
+                  <line x1="158" y1="100" x2="175" y2="100" stroke="var(--cyan)" stroke-width="1.5"/>
+                </svg>
+              </div>
+              <p class="hud-msg">CAMERA OFFLINE</p>
+            </div>
+          </div>
+
+          <div class="reg-btns">
+            <button class="cyber-btn-sec" id="reg-cam-btn">📷 Start Camera</button>
+            <button class="cyber-btn" id="reg-cap-btn" disabled>⚡ Capture</button>
+          </div>
+
+          <div class="sample-bar">
+            <div class="sb-track"><div class="sb-fill" id="sb-fill" style="width:0%"></div></div>
+            <span id="sb-label">0 / 12 samples</span>
+          </div>
+          <p id="reg-msg" class="reg-msg"></p>
+
+          <button class="cyber-btn-full" id="reg-train-btn">🧠 TRAIN MODEL NOW</button>
+        </div>
+
+        <div class="panel reg-enrolled-panel">
+          <div class="panel-head">
+            ENROLLED IDENTITIES
+            <button class="ph-btn" onclick="loadEnrolled()">↻</button>
+          </div>
+          <div id="enrolled-grid" class="enrolled-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── VERIFY ────────────────────────────────────────── -->
+    <section id="view-verify" class="view">
+      <div class="view-title"><h2>FACE VERIFICATION</h2></div>
+      <div class="verify-layout">
+        <div class="panel">
+          <div class="panel-head">IMAGE A</div>
+          <div class="verify-drop" id="vdrop1" onclick="$('vfile1').click()">
+            <img id="vprev1" alt="" style="display:none">
+            <div class="vd-hint" id="vhint1">
+              <span style="font-size:2rem">📷</span><br>Click or drag to upload
+            </div>
+          </div>
+          <input type="file" id="vfile1" accept="image/*" style="display:none">
+        </div>
+        <div class="verify-mid">
+          <div class="vm-vs">VS</div>
+          <button class="cyber-btn-full" id="verify-btn">VERIFY IDENTITY</button>
+          <div id="verify-result" class="verify-result hidden">
+            <div class="vr-icon" id="vr-icon"></div>
+            <div class="vr-label" id="vr-label"></div>
+            <div class="vr-conf" id="vr-conf"></div>
+            <div class="vr-bar"><div class="vr-fill" id="vr-fill"></div></div>
+            <div class="vr-dist" id="vr-dist"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">IMAGE B</div>
+          <div class="verify-drop" id="vdrop2" onclick="$('vfile2').click()">
+            <img id="vprev2" alt="" style="display:none">
+            <div class="vd-hint" id="vhint2">
+              <span style="font-size:2rem">📷</span><br>Click or drag to upload
+            </div>
+          </div>
+          <input type="file" id="vfile2" accept="image/*" style="display:none">
+        </div>
+      </div>
+    </section>
+
+    <!-- ── GALLERY ───────────────────────────────────────── -->
+    <section id="view-gallery" class="view">
+      <div class="view-title">
+        <h2>IDENTITY GALLERY</h2>
+        <div class="vt-actions">
+          <input type="text" id="gal-search" class="cyber-search" placeholder="Search identity…">
+          <button class="cyber-btn" id="add-id-btn">+ ADD IDENTITY</button>
+        </div>
+      </div>
+      <div id="add-id-form" class="panel mb14" style="display:none">
+        <div class="panel-head">NEW IDENTITY</div>
+        <div class="form-body form-row">
+          <div class="ff f1"><label>NAME *</label><input id="ai-name" class="cinput" placeholder="Full name"></div>
+          <div class="ff"><label>LABEL</label><input id="ai-label" class="cinput" placeholder="ID"></div>
+          <div class="ff"><label>DEPT</label><input id="ai-dept" class="cinput" placeholder="Department"></div>
+          <button class="cyber-btn" id="ai-save-btn">SAVE</button>
+        </div>
+      </div>
+      <div id="identity-gallery" class="identity-gallery"></div>
+    </section>
+
+    <!-- ── SESSIONS ──────────────────────────────────────── -->
+    <section id="view-sessions" class="view">
+      <div class="view-title">
+        <h2>RECOGNITION SESSIONS</h2>
+        <button class="cyber-btn" id="new-sess-btn">+ NEW SESSION</button>
+      </div>
+      <div id="new-sess-form" class="panel mb14" style="display:none">
+        <div class="panel-head">CREATE SESSION</div>
+        <div class="form-body form-row">
+          <div class="ff f1"><label>SESSION NAME *</label><input id="ss-name" class="cinput" placeholder="e.g. Lecture - CS101"></div>
+          <div class="ff"><label>CONTEXT</label><input id="ss-ctx" class="cinput" placeholder="Location / notes"></div>
+          <button class="cyber-btn" id="ss-create-btn">CREATE</button>
+        </div>
+      </div>
+      <div id="sessions-list" class="sessions-list"></div>
+    </section>
+
+    <!-- ── ANALYTICS ─────────────────────────────────────── -->
+    <section id="view-analytics" class="view">
+      <div class="view-title"><h2>SYSTEM ANALYTICS</h2></div>
+      <div class="kpi-row">
+        <div class="kpi-card"><div class="kpi-val" id="ka-ids">—</div><div class="kpi-lbl">Identities</div></div>
+        <div class="kpi-card accent"><div class="kpi-val" id="ka-rec">—</div><div class="kpi-lbl">Today Recognitions</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="ka-uniq">—</div><div class="kpi-lbl">Today Unique</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="ka-total">—</div><div class="kpi-lbl">All Time Total</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="ka-sess">—</div><div class="kpi-lbl">Active Sessions</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="ka-dim">—</div><div class="kpi-lbl">Embed Dims</div></div>
+      </div>
+
+      <div class="analytics-split">
+        <div class="panel">
+          <div class="panel-head">
+            RECOGNITION HISTORY
+            <div class="ph-right">
+              <input type="date" id="rpt-from" class="cdate">
+              <input type="date" id="rpt-to" class="cdate">
+              <button class="ph-btn" id="rpt-load">LOAD</button>
+              <button class="ph-btn" id="rpt-csv">CSV ⬇</button>
+            </div>
+          </div>
+          <div id="history-table" class="table-scroll"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toasts"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
