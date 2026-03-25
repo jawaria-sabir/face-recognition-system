@@ -15,8 +15,10 @@ A real-time face recognition system built using **OpenCV + classical deep featur
 ---
 
 ## 🖼 Demo
-
-(Add screenshots or GIF here — VERY IMPORTANT)
+<img width="1034" height="453" alt="f1" src="https://github.com/user-attachments/assets/235724f0-bda4-4016-8f14-331058c2b774" />
+<img width="1360" height="529" alt="f2" src="https://github.com/user-attachments/assets/31a62d02-f4fc-4f94-82ea-0a4c5b543229" />
+<img width="1357" height="561" alt="f3" src="https://github.com/user-attachments/assets/ebb6dcb7-dd81-4fc4-8ae5-c5bc07f05d82" />
+<img width="1354" height="550" alt="f4" src="https://github.com/user-attachments/assets/7c19277d-a1d6-4c2f-9ded-1ed59babecb3" />
 
 ---
 
